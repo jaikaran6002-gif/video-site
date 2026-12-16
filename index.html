@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Video Sharing Site</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f4f4f9; }
+    .upload-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 30px; }
+    input, button { display: block; width: 100%; margin: 10px 0; padding: 10px; box-sizing: border-box; }
+    button { background: #0070f3; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    button:disabled { background: #ccc; }
+    .video-card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    video { width: 100%; border-radius: 5px; }
+  </style>
+</head>
+<body>
+
+  <h1>Video Upload Platform</h1>
+
+  <div class="upload-box">
+    <h3>Upload a New Video</h3>
+    <input type="text" id="videoTitle" placeholder="Enter video title..." required>
+    <input type="file" id="videoFile" accept="video/*" required>
+    <button id="uploadBtn" onclick="uploadVideo()">Upload Video</button>
+    <p id="status"></p>
+  </div>
+
+  <h2>Uploaded Videos</h2>
+  <div id="videoFeed"></div>
+
+  <script>
+    const CLOUD_NAME = "wmqtnimh";
+    const UPLOAD_PRESET = "my_videos";
+
+    const videoFeed = document.getElementById("videoFeed");
+    let savedVideos = JSON.parse(localStorage.getItem("videos")) || [];
+
+    function renderVideos() {
+      videoFeed.innerHTML = savedVideos.map(v => `
+        <div class="video-card">
+          <h4>${v.title}</h4>
+          <video controls src="${v.url}"></video>
+        </div>
+      `).join("");
+    }
+
+    async function uploadVideo() {
+      const title = document.getElementById("videoTitle").value;
+      const file = document.getElementById("videoFile").files[0];
+      const status = document.getElementById("status");
+      const btn = document.getElementById("uploadBtn");
+
+      if (!title || !file) return alert("Please enter a title and select a video!");
+
+      btn.disabled = true;
+      status.innerText = "Uploading video... Please wait.";
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", UPLOAD_PRESET);
+
+      try {
+        const res = await fetch(`https://cloudinary.com{CLOUD_NAME}/video/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.secure_url) {
+          savedVideos.unshift({ title, url: data.secure_url });
+          localStorage.setItem("videos", JSON.stringify(savedVideos));
+          renderVideos();
+          status.innerText = "Upload complete!";
+          document.getElementById("videoTitle").value = "";
+          document.getElementById("videoFile").value = "";
+        } else {
+          status.innerText = "Error: " + (data.error?.message || "Upload failed");
+        }
+      } catch (err) {
+        status.innerText = "Network error while uploading.";
+      }
+      btn.disabled = false;
+    }
+
+    renderVideos();
+  </script>
+</body>
+</html>
