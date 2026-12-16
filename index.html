@@ -61,7 +61,8 @@
       formData.append("upload_preset", UPLOAD_PRESET);
 
       try {
-        const res = await fetch(`https://cloudinary.com{CLOUD_NAME}/video/upload`, {
+      const res = await fetch("https://" + "api.cloudinary.com" + "/v1_1/" + CLOUD_NAME + "/video/upload", {
+
           method: "POST",
           body: formData
         });
